@@ -72,9 +72,9 @@ export interface InventoryRow {
   type: SensorType;
   loc: Localized;
   online: boolean;
-  /** Relative last-reading label, e.g. "à l'instant". */
-  last: string;
-  /** Added date, dd/mm/yyyy. */
+  /** Bilingual relative last-reading label, e.g. "à l'instant" / "just now". */
+  last: Localized;
+  /** Added date, dd/mm/yyyy (locale-neutral). */
   added: string;
 }
 

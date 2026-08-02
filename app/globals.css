@@ -358,6 +358,22 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
         no-repeat bottom / 100% 1px;
   }
 
+  /* Compact icon button (table row actions). */
+  .iconbtn {
+    display: inline-flex;
+    padding: 5px;
+    border-radius: var(--radius-sm);
+    color: color-mix(in srgb, var(--color-text) 60%, transparent);
+    text-decoration: none;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+  }
+  .iconbtn:hover {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+    color: var(--color-text);
+  }
+
   /* Toggle switch (Settings). */
   .switch {
     position: relative;

@@ -190,4 +190,4 @@ export const fr = {
     intro:
       "Les briques réutilisées par les 7 écrans. Salle de contrôle sombre, valeurs en mono alignées, 4 états sémantiques non ambigus plus le mode replay.",
   },
-} as const;
+};

@@ -1,6 +1,12 @@
 /** Supported UI language codes. */
 export type Lang = "fr" | "en";
 
+/** A string available in both UI languages. Numbers and units are never localized. */
+export interface Localized {
+  fr: string;
+  en: string;
+}
+
 /** The five unambiguous sensor states plus the historical replay mode. */
 export type SensorStatus = "nominal" | "warning" | "critical" | "offline";
 
@@ -22,8 +28,8 @@ export type AlertSeverity = "warning" | "critical";
  */
 export interface Sensor {
   id: string;
-  name: string;
-  loc: string;
+  name: Localized;
+  loc: Localized;
   type: SensorType;
   unit: string;
   /** Current live value. */
@@ -44,8 +50,8 @@ export interface Sensor {
 
 /** A triggered threshold breach shown in the Alert center. */
 export interface Alert {
-  sensorName: string;
-  loc: string;
+  sensorName: Localized;
+  loc: Localized;
   severity: AlertSeverity;
   /** Measured value at the breach. */
   value: number;
@@ -62,9 +68,9 @@ export interface Alert {
 
 /** A row in the sensor inventory (management view). */
 export interface InventoryRow {
-  name: string;
+  name: Localized;
   type: SensorType;
-  loc: string;
+  loc: Localized;
   online: boolean;
   /** Relative last-reading label, e.g. "à l'instant". */
   last: string;
@@ -74,7 +80,7 @@ export interface InventoryRow {
 
 /** A sensor's threshold-configuration record for the Thresholds screen. */
 export interface ThresholdConfig {
-  name: string;
+  name: Localized;
   unit: string;
   /** Display range minimum (sensor's scale). */
   dmin: number;

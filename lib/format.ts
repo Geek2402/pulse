@@ -1,4 +1,14 @@
-import type { Lang } from "./types";
+import type { Lang, Localized } from "./types";
+
+/**
+ * Resolves a bilingual value for the active language.
+ * @param value - The localized `{ fr, en }` value.
+ * @param lang - The active UI language.
+ * @returns The string in the requested language.
+ */
+export function localized(value: Localized, lang: Lang): string {
+  return value[lang];
+}
 
 /**
  * Formats a numeric value with a fixed number of decimals.

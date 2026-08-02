@@ -15,7 +15,7 @@ export default function LangToggle() {
   const { lang, setLang } = useLanguage();
 
   return (
-    <div className="inline-flex overflow-hidden rounded-md border border-divider">
+    <div className="inline-flex w-fit self-start overflow-hidden rounded-md border border-divider">
       {OPTIONS.map((opt, i) => {
         const active = lang === opt;
         return (

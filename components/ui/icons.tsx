@@ -173,6 +173,18 @@ export const ChevronRightIcon = (p: IconProps) => (
   </Line>
 );
 
+export const MenuIcon = (p: IconProps) => (
+  <Line {...p}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </Line>
+);
+
+export const CloseIcon = (p: IconProps) => (
+  <Line {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Line>
+);
+
 /**
  * The Pulse brand mark — accent ring with a filled inner dot. Uses its own
  * 18×18 viewBox and fixed accent colors (Design/DESIGN_SYSTEM.md §7).

@@ -12,6 +12,8 @@ export const en: typeof fr = {
     version: "Pulse v0.1 · simulated demo",
     langFr: "French",
     langEn: "English",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
   },
   common: {
     cancel: "Cancel",

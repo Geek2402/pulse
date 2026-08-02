@@ -10,6 +10,8 @@ export const fr = {
     version: "Pulse v0.1 · démo simulée",
     langFr: "Français",
     langEn: "Anglais",
+    openMenu: "Ouvrir le menu",
+    closeMenu: "Fermer le menu",
   },
   common: {
     cancel: "Annuler",

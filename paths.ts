@@ -17,6 +17,4 @@ export const paths = {
   settings: "/settings",
   /** Empty / first-run onboarding. */
   onboarding: "/onboarding",
-  /** Component gallery reference. */
-  components: "/components",
 } as const;

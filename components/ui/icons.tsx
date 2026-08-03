@@ -173,6 +173,30 @@ export const ChevronRightIcon = (p: IconProps) => (
   </Line>
 );
 
+export const ChevronDownIcon = (p: IconProps) => (
+  <Line {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Line>
+);
+
+/**
+ * Vertical "kebab" more-menu icon (three filled dots) — used to collapse header
+ * actions into an overflow menu on narrow viewports.
+ */
+export const MoreIcon = ({ size = 18, ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    {...props}
+  >
+    <circle cx="12" cy="5" r="1.7" />
+    <circle cx="12" cy="12" r="1.7" />
+    <circle cx="12" cy="19" r="1.7" />
+  </svg>
+);
+
 export const MenuIcon = (p: IconProps) => (
   <Line {...p}>
     <path d="M4 6h16M4 12h16M4 18h16" />

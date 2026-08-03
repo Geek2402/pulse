@@ -14,6 +14,7 @@ export const en: typeof fr = {
     langEn: "English",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    moreActions: "Options",
   },
   common: {
     cancel: "Cancel",
@@ -46,6 +47,8 @@ export const en: typeof fr = {
     activeAlerts: "active alerts",
     filterAll: "All",
     filterAlerts: "Alerts",
+    filterActive: "Active",
+    filterInactive: "Inactive",
     allTypes: "All types",
     wsConnected: "Real-time · connected",
     wsReconnecting: "Reconnecting…",

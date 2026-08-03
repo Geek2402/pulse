@@ -12,6 +12,7 @@ export const fr = {
     langEn: "Anglais",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
+    moreActions: "Options",
   },
   common: {
     cancel: "Annuler",
@@ -44,6 +45,8 @@ export const fr = {
     activeAlerts: "alertes actives",
     filterAll: "Tous",
     filterAlerts: "Alertes",
+    filterActive: "Actifs",
+    filterInactive: "Inactifs",
     allTypes: "Tous les types",
     wsConnected: "Temps réel · connecté",
     wsReconnecting: "Reconnexion…",

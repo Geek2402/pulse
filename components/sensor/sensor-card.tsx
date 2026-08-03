@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/app/providers";
-import { getDict } from "@/lib/dictionaries/dictionary";
 import { fmt, localized } from "@/lib/format";
 import { statusLabel, statusOf } from "@/lib/status";
 import type { Sensor } from "@/lib/types";
@@ -42,7 +41,7 @@ export function SensorCard({
           <SensorTypeIcon type={sensor.type} size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="overflow-hidden font-heading text-sm font-medium leading-[1.15] text-ellipsis whitespace-nowrap">
+          <div className="overflow-hidden font-heading text-sm font-medium leading-[1.15] text-ellipsis whitespace-nowrap md:text-[13px] xl:text-sm">
             {localized(sensor.name, lang)}
           </div>
           <div className="overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-[color-mix(in_srgb,var(--color-text)_50%,transparent)]">
@@ -55,7 +54,7 @@ export function SensorCard({
       <div className="mt-px flex items-baseline gap-1.5">
         <span
           data-val
-          className="font-mono text-[34px] leading-none font-semibold tracking-[-0.02em]"
+          className="font-mono text-[32px] leading-none font-semibold tracking-[-0.02em] md:text-[27px] lg:text-[30px] xl:text-[34px]"
         >
           {valueDisplay}
         </span>

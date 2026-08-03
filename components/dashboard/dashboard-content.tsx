@@ -1,74 +1,112 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/app/providers";
 import { getDict } from "@/lib/dictionaries/dictionary";
 import { relativeTime } from "@/lib/format";
-import { cloneSeed, HISTORY_LENGTH, nextValue, seedHistory } from "@/lib/sensors";
+import { cloneSeed, HISTORY_LENGTH, seedHistory, stepFleet } from "@/lib/sensors";
 import { activeAlertCount, statusOf } from "@/lib/status";
-import type { SensorType } from "@/lib/types";
+import type { Sensor, SensorType } from "@/lib/types";
 import { useLiveStream } from "@/lib/use-live-stream";
 import { AppContent } from "@/components/shell/app-shell";
 import { AppHeader } from "@/components/shell/app-header";
 import { SensorCard } from "@/components/sensor/sensor-card";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { WsIndicator, type WsState } from "@/components/ui/ws-indicator";
 
 /** Quick status filter values. */
-type QuickFilter = "all" | "alerts";
+type QuickFilter = "all" | "alerts" | "active" | "inactive";
 /** Type filter value: any sensor type or "all". */
 type TypeFilter = SensorType | "all";
 
+/** The live simulation world: the fleet plus per-sensor history and last-reading time. */
+interface World {
+  /** Monotonic tick counter (drives the WS indicator and the cycling sensor). */
+  frame: number;
+  sensors: Sensor[];
+  histories: Record<string, number[]>;
+  lastMs: Record<string, number>;
+}
+
+/** Epoch-ms age applied to offline sensors' last reading (~4 min ago). */
+const OFFLINE_AGE_MS = 243_000;
+
 /**
- * Dashboard — the fleet at a glance: a 4-column grid of live sensor cards with
- * quick/type filters and a WebSocket indicator. Values stream on a ~1s tick
- * that auto-idles (Design/DESIGN_SYSTEM.md §2).
+ * Builds the initial simulation world. On the client it seeds full sparkline
+ * histories and staggered last-reading timestamps; on the server it leaves them
+ * empty so the prerendered HTML (canvas sparklines + "just now" labels) matches
+ * the first client render and avoids a hydration mismatch.
+ * @returns The seeded (client) or empty (server) world.
+ */
+function initWorld(): World {
+  const sensors = cloneSeed();
+  const histories: Record<string, number[]> = {};
+  const lastMs: Record<string, number> = {};
+  if (typeof window !== "undefined") {
+    const now = Date.now();
+    for (const s of sensors) {
+      histories[s.id] = seedHistory(s);
+      lastMs[s.id] = s.offline
+        ? now - OFFLINE_AGE_MS
+        : now - Math.floor(Math.random() * 4000);
+    }
+  }
+  return { frame: 0, sensors, histories, lastMs };
+}
+
+/**
+ * Returns `true` only after client hydration. Uses `useSyncExternalStore` (not
+ * an effect) so relative timestamps stay SSR-safe without a setState-in-effect.
+ * @returns Whether the component has hydrated on the client.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
+
+/**
+ * Dashboard — the fleet at a glance: a responsive grid of live sensor cards with
+ * quick/type filters and a WebSocket indicator. Values stream on a ~1s tick that
+ * auto-idles (Design/DESIGN_SYSTEM.md §2). Simulation state is immutable so each
+ * card re-renders as its value fluctuates.
  */
 export function DashboardContent() {
   const { lang } = useLanguage();
   const t = getDict(lang);
+  const hydrated = useHydrated();
 
-  // Mutable simulation state kept in refs; `frame` drives re-renders.
-  const sensorsRef = useRef(cloneSeed());
-  const historiesRef = useRef<Record<string, number[]>>({});
-  const lastMsRef = useRef<Record<string, number>>({});
-  const [frame, setFrame] = useState(0);
-  const [mounted, setMounted] = useState(false);
-
+  const [world, setWorld] = useState<World>(initWorld);
   const [quick, setQuick] = useState<QuickFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
 
-  // Seed histories and last-reading timestamps once, on the client.
-  useEffect(() => {
-    const now = Date.now();
-    for (const s of sensorsRef.current) {
-      historiesRef.current[s.id] = seedHistory(s);
-      lastMsRef.current[s.id] = s.offline
-        ? now - 243_000
-        : now - Math.floor(Math.random() * 4000);
-    }
-    setMounted(true);
-  }, []);
-
-  /** Advances the simulation one tick: new values, history and timestamps. */
+  /** Advances the simulation one tick, producing a fresh immutable world. */
   const tick = useCallback(() => {
-    for (const s of sensorsRef.current) {
-      if (s.offline) continue;
-      s.value = nextValue(s);
-      const prev = historiesRef.current[s.id] ?? [];
-      const next =
-        prev.length >= HISTORY_LENGTH
-          ? [...prev.slice(1), s.value]
-          : [...prev, s.value];
-      historiesRef.current[s.id] = next;
-      if (Math.random() < 0.4) lastMsRef.current[s.id] = Date.now();
-    }
-    setFrame((f) => f + 1);
+    const now = Date.now();
+    setWorld((w) => {
+      const frame = w.frame + 1;
+      const sensors = stepFleet(w.sensors, frame);
+      const histories: Record<string, number[]> = { ...w.histories };
+      const lastMs: Record<string, number> = { ...w.lastMs };
+      for (const s of sensors) {
+        if (s.offline) continue;
+        const prev = w.histories[s.id] ?? [];
+        histories[s.id] =
+          prev.length >= HISTORY_LENGTH
+            ? [...prev.slice(1), s.value]
+            : [...prev, s.value];
+        if (Math.random() < 0.4) lastMs[s.id] = now;
+      }
+      return { frame, sensors, histories, lastMs };
+    });
   }, []);
 
   useLiveStream(tick);
 
-  const sensors = sensorsRef.current;
+  const { sensors, histories, lastMs, frame } = world;
   const activeCount = activeAlertCount(sensors);
 
   // WebSocket indicator cycles connected → reconnecting, blinking each tick.
@@ -81,6 +119,8 @@ export function DashboardContent() {
     if (quick === "alerts" && status !== "warning" && status !== "critical") {
       return false;
     }
+    if (quick === "active" && s.offline) return false;
+    if (quick === "inactive" && !s.offline) return false;
     if (type !== "all" && s.type !== type) return false;
     return true;
   });
@@ -119,42 +159,39 @@ export function DashboardContent() {
               options={[
                 { value: "all", label: t.dashboard.filterAll },
                 { value: "alerts", label: t.dashboard.filterAlerts },
+                { value: "active", label: t.dashboard.filterActive },
+                { value: "inactive", label: t.dashboard.filterInactive },
               ]}
             />
-            <select
+            <Select
               value={type}
-              onChange={(e) => setType(e.target.value as TypeFilter)}
-              className="input w-auto min-w-[150px]"
-            >
-              <option value="all">{t.dashboard.allTypes}</option>
-              <option value="temperature">{t.sensorTypes.temperature}</option>
-              <option value="pressure">{t.sensorTypes.pressure}</option>
-              <option value="vibration">{t.sensorTypes.vibration}</option>
-              <option value="humidity">{t.sensorTypes.humidity}</option>
-              <option value="flow">{t.sensorTypes.flow}</option>
-              <option value="current">{t.sensorTypes.current}</option>
-            </select>
-            <WsIndicator
-              state={wsState}
-              label={wsLabel}
-              dimmed={frame % 2 === 1}
+              onChange={setType}
+              ariaLabel={t.dashboard.allTypes}
+              options={[
+                { value: "all", label: t.dashboard.allTypes },
+                { value: "temperature", label: t.sensorTypes.temperature },
+                { value: "pressure", label: t.sensorTypes.pressure },
+                { value: "vibration", label: t.sensorTypes.vibration },
+                { value: "humidity", label: t.sensorTypes.humidity },
+                { value: "flow", label: t.sensorTypes.flow },
+                { value: "current", label: t.sensorTypes.current },
+              ]}
             />
+            <WsIndicator state={wsState} label={wsLabel} dimmed={frame % 2 === 1} />
           </>
         }
       />
       <AppContent>
-        <div className="grid grid-cols-4 gap-[var(--space-4)]">
+        <div className="grid grid-cols-1 gap-[var(--space-4)] md:grid-cols-3 xl:grid-cols-4">
           {visible.map((s) => (
             <SensorCard
               key={s.id}
               sensor={s}
-              history={historiesRef.current[s.id] ?? []}
+              history={histories[s.id] ?? []}
               tsLabel={
-                mounted
-                  ? relativeTime(lastMsRef.current[s.id] ?? Date.now(), lang)
-                  : s.offline
-                    ? relativeTime(Date.now() - 243_000, lang)
-                    : t.common.justNow
+                hydrated && lastMs[s.id] != null
+                  ? relativeTime(lastMs[s.id], lang)
+                  : t.common.justNow
               }
             />
           ))}

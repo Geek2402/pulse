@@ -13,6 +13,7 @@ import { AppContent } from "@/components/shell/app-shell";
 import { AppHeader } from "@/components/shell/app-header";
 import { CheckIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 /** Resolves a sensor detail href from an alert's (French) sensor name. */
@@ -65,32 +66,32 @@ export function AlertsContent() {
             <Segmented
               value={scope}
               onChange={setScope}
+              className="w-full [&>button]:flex-1 lg:w-auto lg:[&>button]:flex-none"
               options={[
                 { value: "active", label: t.alerts.scopeActive },
                 { value: "all", label: t.alerts.scopeAll },
               ]}
             />
-            <select
+            <Select
               value={severity}
-              onChange={(e) => setSeverity(e.target.value as AlertSeverity | "all")}
-              className="input w-auto min-w-[130px]"
-            >
-              <option value="all">{t.alerts.anySeverity}</option>
-              <option value="critical">{t.common.critical}</option>
-              <option value="warning">{t.common.warning}</option>
-            </select>
-            <select
+              onChange={setSeverity}
+              ariaLabel={t.alerts.anySeverity}
+              className="min-w-[130px]"
+              options={[
+                { value: "all", label: t.alerts.anySeverity },
+                { value: "critical", label: t.common.critical },
+                { value: "warning", label: t.common.warning },
+              ]}
+            />
+            <Select
               value={sensor}
-              onChange={(e) => setSensor(e.target.value)}
-              className="input w-auto min-w-[150px]"
-            >
-              <option value="all">{t.alerts.allSensors}</option>
-              {sensorNames.map((n) => (
-                <option key={n.fr} value={n.fr}>
-                  {localized(n, lang)}
-                </option>
-              ))}
-            </select>
+              onChange={setSensor}
+              ariaLabel={t.alerts.allSensors}
+              options={[
+                { value: "all", label: t.alerts.allSensors },
+                ...sensorNames.map((n) => ({ value: n.fr, label: localized(n, lang) })),
+              ]}
+            />
           </>
         }
       />

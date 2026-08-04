@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "@/app/providers";
 import { getDict } from "@/lib/dictionaries/dictionary";
 import { fmt, fmtDateTime, fmtTime, localized, toDatetimeLocal } from "@/lib/format";
@@ -351,7 +351,6 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
       tipRef.current.style.display = "none";
     }
   };
-  drawRef.current = draw;
 
   const updateStats = () => {
     const pts = C.pts.filter((p) => p.ts >= C.viewA && p.ts <= C.viewB);
@@ -380,7 +379,13 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
       status,
     });
   };
-  statsRef.current = updateStats;
+
+  // Sync the latest draw/stats closures for imperative handlers. Done after
+  // commit (never during render) so they always see the current `t`/state.
+  useLayoutEffect(() => {
+    drawRef.current = draw;
+    statsRef.current = updateStats;
+  });
 
   /** Writes the current view window into the replay range inputs. */
   const syncRangeInputs = useCallback(() => {
@@ -419,6 +424,10 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
         text: "rgba(233,233,237,0.5)",
       };
     }
+    // Client-only seed: the series is built from Date.now()/Math.random(), so
+    // it must run here (not during render) to stay hydration-safe. The initial
+    // setState it triggers is intentional one-shot mount initialization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     generate();
     resize();
     updateStats();
@@ -455,10 +464,14 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
       e.preventDefault();
       const r = cv.getBoundingClientRect();
       const span2 = C.viewB - C.viewA;
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
 
-      // Horizontal scroll (trackpad or Shift+wheel) → pan the window.
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-        const dx = (e.deltaX / r.width) * span2;
+      // Horizontal scroll (trackpad deltaX) or Shift+wheel → pan the window.
+      // A plain mouse keeps its delta in deltaY even with Shift held, so fall
+      // back to deltaY when the horizontal intent comes from the Shift key.
+      if (horizontal || e.shiftKey) {
+        const delta = horizontal ? e.deltaX : e.deltaY;
+        const dx = (delta / r.width) * span2;
         C.viewA += dx;
         C.viewB += dx;
         C.hoverTs = C.viewA + span2 * ((e.clientX - r.left) / r.width);

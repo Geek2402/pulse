@@ -9,6 +9,7 @@ import { AppContent } from "@/components/shell/app-shell";
 import { AppHeader } from "@/components/shell/app-header";
 import { Button } from "@/components/ui/button";
 import { Kicker } from "@/components/ui/kicker";
+import { Select } from "@/components/ui/select";
 
 /**
  * General settings — units, refresh frequency, alert sounds and browser
@@ -111,20 +112,22 @@ export function SettingsContent() {
                 {t.settings.refreshPolling}
               </label>
             </div>
-            <select
+            <Select
               value={poll}
               disabled={refresh !== "poll"}
-              onChange={(e) => {
-                setPoll(e.target.value);
+              onChange={(v) => {
+                setPoll(v);
                 flash();
               }}
-              className="input max-w-[220px] disabled:opacity-50"
-            >
-              <option value="5">{t.settings.every5}</option>
-              <option value="15">{t.settings.every15}</option>
-              <option value="30">{t.settings.every30}</option>
-              <option value="60">{t.settings.every60}</option>
-            </select>
+              ariaLabel={t.settings.refresh}
+              className="max-w-[220px]"
+              options={[
+                { value: "5", label: t.settings.every5 },
+                { value: "15", label: t.settings.every15 },
+                { value: "30", label: t.settings.every30 },
+                { value: "60", label: t.settings.every60 },
+              ]}
+            />
           </SettingRow>
 
           {/* Notifications */}

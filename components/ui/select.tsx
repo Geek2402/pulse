@@ -22,12 +22,15 @@ export function Select<T extends string>({
   onChange,
   className,
   ariaLabel,
+  disabled,
 }: {
   options: SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
   ariaLabel?: string;
+  /** When true, the trigger is dimmed and cannot be opened. */
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -55,11 +58,12 @@ export function Select<T extends string>({
     <div ref={ref} className={cn("relative w-auto min-w-[150px]", className)}>
       <button
         type="button"
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
-        className="input flex cursor-pointer items-center justify-between gap-2 text-left"
+        className="input flex cursor-pointer items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="truncate">{current?.label ?? ""}</span>
         <ChevronDownIcon

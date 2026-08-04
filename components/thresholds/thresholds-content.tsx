@@ -5,11 +5,12 @@ import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/app/providers";
 import { getDict } from "@/lib/dictionaries/dictionary";
 import { fmt, localized } from "@/lib/format";
-import { THRESHOLD_CONFIGS } from "@/lib/mock-data";
+import { saveThresholdConfig, THRESHOLD_CONFIGS } from "@/lib/mock-data";
 import { paths } from "@/paths";
 import { AppContent } from "@/components/shell/app-shell";
 import { AppHeader } from "@/components/shell/app-header";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { AlertCircleIcon, CheckIcon } from "@/components/ui/icons";
 
 /**
@@ -28,6 +29,8 @@ export function ThresholdsContent() {
   const [crit, setCrit] = useState(String(s.crit));
   const [saved, setSaved] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Gauge hover position as a 0–1 fraction of its width (null when not hovered).
+  const [hover, setHover] = useState<number | null>(null);
 
   /** Loads a config into the editor when the sensor selection changes. */
   const selectConfig = (next: number) => {
@@ -56,11 +59,13 @@ export function ThresholdsContent() {
   const pc = pct(critNum);
   const valid = !error;
 
+  // Gauge hover readout decimals: fine scales (small span) get one place.
+  const gaugeDecimals = s.dmax - s.dmin <= 20 ? 1 : 0;
+
   /** Persists the draft and shows the transient "Saved" confirmation. */
   const save = () => {
     if (!valid) return;
-    s.warn = warnNum;
-    s.crit = critNum;
+    saveThresholdConfig(idx, warnNum, critNum);
     setSaved(true);
     if (savedTimer.current) clearTimeout(savedTimer.current);
     savedTimer.current = setTimeout(() => setSaved(false), 1800);
@@ -76,17 +81,16 @@ export function ThresholdsContent() {
             <label className="mb-[5px] block text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
               {t.thresholds.sensorLabel}
             </label>
-            <select
-              value={idx}
-              onChange={(e) => selectConfig(Number(e.target.value))}
-              className="input max-w-[340px]"
-            >
-              {THRESHOLD_CONFIGS.map((c, i) => (
-                <option key={i} value={i}>
-                  {localized(c.name, lang)}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={String(idx)}
+              onChange={(v) => selectConfig(Number(v))}
+              ariaLabel={t.thresholds.sensorLabel}
+              className="w-full max-w-[340px]"
+              options={THRESHOLD_CONFIGS.map((c, i) => ({
+                value: String(i),
+                label: localized(c.name, lang),
+              }))}
+            />
           </div>
 
           {/* Gauge preview */}
@@ -102,7 +106,14 @@ export function ThresholdsContent() {
                 </span>
               </div>
             </div>
-            <div className="relative mt-[22px] h-[58px] overflow-hidden rounded-md shadow-sm">
+            <div
+              className="relative mt-[22px] h-[58px] cursor-crosshair overflow-hidden rounded-md shadow-sm"
+              onMouseMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setHover(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+              }}
+              onMouseLeave={() => setHover(null)}
+            >
               <div
                 className="absolute top-0 bottom-0 left-0 bg-[color-mix(in_srgb,var(--st-nominal)_15%,transparent)]"
                 style={{ width: `${pw}%` }}
@@ -126,6 +137,16 @@ export function ThresholdsContent() {
               <GaugeMarker left={pw} color="var(--st-warning)" label={t.thresholds.warningMarker} />
               <GaugeMarker left={pc} color="var(--st-critical)" label={t.thresholds.criticalMarker} />
               <GaugeMarker left={pct(s.cur)} color="var(--color-accent)" label={t.thresholds.currentMarker} />
+              {hover != null ? (
+                <div
+                  className="pointer-events-none absolute inset-y-0 z-10 w-px bg-[color-mix(in_srgb,var(--color-text)_75%,transparent)]"
+                  style={{ left: `${hover * 100}%` }}
+                >
+                  <span className="absolute top-1 left-1/2 -translate-x-1/2 rounded-sm border border-divider bg-bg px-1.5 py-0.5 font-mono text-[10px] leading-none whitespace-nowrap shadow-md">
+                    {fmt(s.dmin + hover * (s.dmax - s.dmin), gaugeDecimals)} {s.unit}
+                  </span>
+                </div>
+              ) : null}
             </div>
             <div className="mt-1.5 flex justify-between font-mono text-[10.5px] text-[color-mix(in_srgb,var(--color-text)_45%,transparent)]">
               <span>{s.dmin}</span>
@@ -188,7 +209,7 @@ export function ThresholdsContent() {
               {t.thresholds.save}
             </Button>
             <Button variant="ghost" asChild>
-              <Link href={paths.sensors}>{t.common.viewSensor}</Link>
+              <Link href={paths.sensorDetail(s.id)}>{t.common.viewSensor}</Link>
             </Button>
             {saved ? (
               <span className="inline-flex items-center gap-1.5 text-[13px] text-nominal">

@@ -41,12 +41,27 @@ export const INVENTORY_SEED: InventoryRow[] = [
 
 /** Seed threshold configs (Design reference PulseThresholds). */
 export const THRESHOLD_CONFIGS: ThresholdConfig[] = [
-  { name: L("Four de recuit #3", "Annealing furnace #3"), unit: "°C", dmin: 700, dmax: 900, tmin: 762, tmax: 802, cur: 812, warn: 800, crit: 830 },
-  { name: L("Compresseur A", "Compressor A"), unit: "bar", dmin: 0, dmax: 12, tmin: 4.2, tmax: 7, cur: 6.2, warn: 8, crit: 9 },
-  { name: L("Turbine vapeur", "Steam turbine"), unit: "mm/s", dmin: 0, dmax: 8, tmin: 1.8, tmax: 3.6, cur: 5.4, warn: 3, crit: 5 },
-  { name: L("Ligne hydraulique", "Hydraulic line"), unit: "bar", dmin: 0, dmax: 300, tmin: 180, tmax: 225, cur: 212, warn: 245, crit: 265 },
-  { name: L("Séchoir 1", "Dryer 1"), unit: "%HR", dmin: 0, dmax: 100, tmin: 28, tmax: 45, cur: 34, warn: 70, crit: 85 },
+  { id: "s1", name: L("Four de recuit #3", "Annealing furnace #3"), unit: "°C", dmin: 700, dmax: 900, tmin: 762, tmax: 802, cur: 812, warn: 800, crit: 830 },
+  { id: "s2", name: L("Compresseur A", "Compressor A"), unit: "bar", dmin: 0, dmax: 12, tmin: 4.2, tmax: 7, cur: 6.2, warn: 8, crit: 9 },
+  { id: "s9", name: L("Turbine vapeur", "Steam turbine"), unit: "mm/s", dmin: 0, dmax: 8, tmin: 1.8, tmax: 3.6, cur: 5.4, warn: 3, crit: 5 },
+  { id: "s5", name: L("Ligne hydraulique", "Hydraulic line"), unit: "bar", dmin: 0, dmax: 300, tmin: 180, tmax: 225, cur: 212, warn: 245, crit: 265 },
+  { id: "s6", name: L("Séchoir 1", "Dryer 1"), unit: "%HR", dmin: 0, dmax: 100, tmin: 28, tmax: 45, cur: 34, warn: 70, crit: 85 },
 ];
+
+/**
+ * Persists edited warning/critical thresholds back onto the shared seed config.
+ * Demo-only: there is no backend, so mutating the module data lets a later
+ * re-selection re-read the saved values.
+ * @param index Index into {@link THRESHOLD_CONFIGS}.
+ * @param warn New warning threshold.
+ * @param crit New critical threshold.
+ */
+export function saveThresholdConfig(index: number, warn: number, crit: number): void {
+  const c = THRESHOLD_CONFIGS[index];
+  if (!c) return;
+  c.warn = warn;
+  c.crit = crit;
+}
 
 /** Types available in the "add sensor" dialog, in display order. */
 export const SENSOR_TYPE_ORDER = [

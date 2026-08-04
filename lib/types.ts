@@ -80,6 +80,8 @@ export interface InventoryRow {
 
 /** A sensor's threshold-configuration record for the Thresholds screen. */
 export interface ThresholdConfig {
+  /** Id of the matching seeded sensor (links to its detail page). */
+  id: string;
   name: Localized;
   unit: string;
   /** Display range minimum (sensor's scale). */

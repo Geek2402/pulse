@@ -61,7 +61,7 @@ export const en: typeof fr = {
     live: "LIVE",
     timeSeries: "Time series",
     autoScroll: "Auto-scroll on",
-    wheelHint: "Wheel: zoom · drag: pan",
+    wheelHint: "Wheel: zoom · horizontal scroll / drag: pan",
     statCurrent: "Current",
     statMin: "Minimum",
     statMax: "Maximum",

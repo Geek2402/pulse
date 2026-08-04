@@ -5,14 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/app/providers";
 import { getDict } from "@/lib/dictionaries/dictionary";
 import { fmt, fmtDateTime, fmtTime, localized, toDatetimeLocal } from "@/lib/format";
-import { statusOf } from "@/lib/status";
 import type { Sensor, SensorStatus } from "@/lib/types";
 import { useLiveStream } from "@/lib/use-live-stream";
 import { paths } from "@/paths";
 import { AppContent } from "@/components/shell/app-shell";
-import { Kicker } from "@/components/ui/kicker";
+import { HeaderActionsMenu } from "@/components/shell/header-actions-menu";
 import { SensorTypeIcon } from "@/components/ui/icons";
-import LangToggle from "@/components/ui/lang-toggle";
 import { ModeToggle, type ChartMode } from "@/components/ui/mode-toggle";
 import { StatBox } from "@/components/ui/stat-box";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -456,8 +454,22 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
       if (C.mode !== "replay") return;
       e.preventDefault();
       const r = cv.getBoundingClientRect();
-      const fx = (e.clientX - r.left) / r.width;
       const span2 = C.viewB - C.viewA;
+
+      // Horizontal scroll (trackpad or Shift+wheel) → pan the window.
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        const dx = (e.deltaX / r.width) * span2;
+        C.viewA += dx;
+        C.viewB += dx;
+        C.hoverTs = C.viewA + span2 * ((e.clientX - r.left) / r.width);
+        syncRangeInputs();
+        drawRef.current();
+        statsRef.current();
+        return;
+      }
+
+      // Vertical scroll → zoom around the cursor.
+      const fx = (e.clientX - r.left) / r.width;
       const center = C.viewA + span2 * fx;
       const f = e.deltaY > 0 ? 1.15 : 0.87;
       const ns = Math.max(300_000, Math.min(24 * 3_600_000, span2 * f));
@@ -590,6 +602,28 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
     { h: 24, label: t.detail.quick24 },
   ];
 
+  // Header actions (live indicator + mode toggle), reused inline on `lg`+ and
+  // stacked inside the "donut" overflow menu below it.
+  const headerActions = (
+    <>
+      {mode === "live" ? (
+        <div className="flex items-center gap-[7px] text-xs text-nominal">
+          <span
+            className="size-2 rounded-full bg-nominal [box-shadow:0_0_0_4px_color-mix(in_srgb,var(--st-nominal)_22%,transparent)]"
+            style={{ opacity: liveBlink ? 1 : 0.45 }}
+          />
+          {t.detail.live}
+        </div>
+      ) : null}
+      <ModeToggle
+        mode={mode}
+        onModeChange={changeMode}
+        liveLabel={t.detail.modeLive}
+        replayLabel={t.detail.modeReplay}
+      />
+    </>
+  );
+
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Header */}
@@ -602,40 +636,25 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
             <span>›</span>
             <span>{t.detail.breadcrumb}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="flex text-[var(--sc)]" data-status={stats.status}>
               <SensorTypeIcon type={sensor.type} size={20} />
             </span>
-            <span className="font-heading text-[22px] font-medium">
+            <span className="font-heading text-lg font-medium sm:text-[22px]">
               {localized(sensor.name, lang)}
             </span>
             <Tag variant="neutral">{t.sensorTypes[sensor.type]}</Tag>
             <StatusBadge status={stats.status}>
               {t.common[stats.status === "nominal" ? "nominal" : stats.status]}
             </StatusBadge>
-            <span className="text-xs text-[color-mix(in_srgb,var(--color-text)_45%,transparent)]">
+            <span className="hidden text-xs text-[color-mix(in_srgb,var(--color-text)_45%,transparent)] sm:inline">
               {localized(sensor.loc, lang)}
             </span>
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-4">
-          <LangToggle />
-          <div
-            className="flex items-center gap-[7px] text-xs text-nominal"
-            style={{ visibility: mode === "live" ? "visible" : "hidden" }}
-          >
-            <span
-              className="size-2 rounded-full bg-nominal [box-shadow:0_0_0_4px_color-mix(in_srgb,var(--st-nominal)_22%,transparent)]"
-              style={{ opacity: liveBlink ? 1 : 0.45 }}
-            />
-            {t.detail.live}
-          </div>
-          <ModeToggle
-            mode={mode}
-            onModeChange={changeMode}
-            liveLabel={t.detail.modeLive}
-            replayLabel={t.detail.modeReplay}
-          />
+        <div className="ml-auto flex items-center">
+          <div className="hidden items-center gap-4 lg:flex">{headerActions}</div>
+          <HeaderActionsMenu>{headerActions}</HeaderActionsMenu>
         </div>
       </header>
 
@@ -643,7 +662,7 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
         <div className="flex flex-col gap-[var(--space-4)]">
           {/* Chart panel */}
           <div className="rounded-md bg-surface px-[18px] py-4 shadow-sm">
-            <div className="mb-3 flex items-center gap-3.5">
+            <div className="mb-3 flex flex-wrap items-center gap-x-3.5 gap-y-2">
               <div className="font-heading text-[15px] font-medium">
                 {t.detail.timeSeries} · {sensor.unit}
               </div>
@@ -739,13 +758,13 @@ export function SensorDetailContent({ sensor }: { sensor: Sensor }) {
             </div>
           </div>
 
-          {/* Stats row */}
-          <div className="flex items-stretch gap-[var(--space-4)]">
+          {/* Stats row — 5 across on desktop, 3 per line on tablet, 1 on mobile. */}
+          <div className="grid grid-cols-1 items-stretch gap-[var(--space-4)] md:grid-cols-3 xl:grid-cols-[repeat(4,minmax(0,1fr))_1.4fr]">
             <StatBox label={t.detail.statCurrent} value={stats.cur} unit={sensor.unit} />
             <StatBox label={t.detail.statMin} value={stats.min} />
             <StatBox label={t.detail.statMax} value={stats.max} />
             <StatBox label={t.detail.statAvg} value={stats.avg} />
-            <div className="flex flex-[1.4] flex-col justify-center gap-1.5 rounded-md bg-surface px-[14px] py-3 shadow-sm">
+            <div className="flex flex-col justify-center gap-1.5 rounded-md bg-surface px-[14px] py-3 shadow-sm">
               <div className="text-[11.5px] text-[color-mix(in_srgb,var(--color-text)_55%,transparent)]">
                 {t.detail.thresholdsLabel}{" "}
                 <span className="font-mono text-warning">{fmt(WARN, sensor.decimals)}</span>{" "}

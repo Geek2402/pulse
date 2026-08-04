@@ -59,7 +59,7 @@ export const fr = {
     live: "LIVE",
     timeSeries: "Série temporelle",
     autoScroll: "Auto-défilement activé",
-    wheelHint: "Molette : zoom · glisser : naviguer",
+    wheelHint: "Molette : zoom · défil. horizontal / glisser : naviguer",
     statCurrent: "Actuel",
     statMin: "Minimum",
     statMax: "Maximum",
